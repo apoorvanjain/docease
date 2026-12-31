@@ -9,12 +9,12 @@
   "start_url": "/docease/",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "https://imp.icons8.com/color/192/open-book.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": " "https://imp.icons8.com/color/512/open-book.png",
       "sizes": "512x512",
       "type": "image/png"
     }
