@@ -4,9 +4,9 @@
   "display": "standalone",
   "name": "DocEase",
   "orientation": "any",
-  "scope": "/",
+  "scope": "/docease/",
   "short_name": "DocEase",
-  "start_url": "/",
+  "start_url": "/docease/",
   "theme_color": "#ffffff",
   "icons": [
     {
