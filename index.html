@@ -221,4 +221,9 @@ function addItem(){const title=document.getElementById('tTitle').value; const li
 db.ref('docease_pdfs').on('value',snap=>{const d=snap.val()||{}; live=Object.entries(d).map(([id,v])=>({id,...v})).reverse(); render();});
 const saved=localStorage.getItem('docease_user'); if(saved){document.getElementById('emailInput').value=saved; document.getElementById('loginBox').style.display='none'; document.getElementById('mainApp').classList.remove('hidden'); document.getElementById('mainApp').classList.add('flex'); document.getElementById('welcomeName').innerText=saved.split('@')[0]; document.getElementById('sideUser').innerText=saved; document.getElementById('setEmail').innerText=saved; showTab('home');}
 updateEco(); render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
 </script></body></html>
