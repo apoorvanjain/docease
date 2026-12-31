@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DocEase - Read Digital, Save Trees</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+body{background:#0b1220;color:#e2e8f0;font-family:Inter,system-ui}
+.sideBtn.active{background:#10b981;color:#fff}
+.card{background:#13203a;border:1px solid #1e2d4a}
+.greenBox{background:#10b981}
+.sidebar{background:#0f1a2e}
+body.light{background:#f4f5f0;color:#1e293b}
+body.light .card{background:#fff;border-color:#e2e8f0;color:#1e293b}
+body.light .sidebar{background:#fff;border-right:1px solid #e2e8f0}
+body.light input,body.light textarea,body.light select{background:#fff!important;color:#1e293b!important;border-color:#cbd5e1!important}
+body.light .loginCard{background:#fff!important;color:#1e293b!important}
+mark{background:yellow;color:#000;padding:0 2px;border-radius:2px}
+.hl{background:#fde047;color:#000;padding:0 2px;border-radius:2px}
+.bionic b{font-weight:900}
+.read-mode .sidebar{display:none!important}
+</style></head>
+<body>
+<!-- LOGIN -->
+<div id="loginBox" class="min-h-screen flex items-center justify-center p-4">
+<div class="loginCard bg-[#13203a] rounded-3xl p-6 w-full max-w-md shadow-2xl">
+<div class="flex justify-between items-center"><div class="flex gap-2 items-center"><div class="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center text-2xl">📚</div><div><h1 class="font-extrabold text-xl">DocEase</h1><p class="text-[11px] text-emerald-400">Read Digital, Save Trees.</p></div></div><button onclick="toggleTheme()" class="text-2xl">🌙 / ☀️</button></div>
+<div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 mt-4 text-xs text-emerald-200">✅ Local Browser Auth: Your files stay in this browser.</div>
+<p class="text-xs font-bold mt-4">CREATE OR SIGN IN WITH LOCAL PROFILE</p>
+<input id="emailInput" placeholder="e.g. 26suubedas032@..." class="w-full bg-[#0b1220] border border-slate-600 rounded-xl p-3 mt-2 text-white">
+<button onclick="login()" class="w-full bg-emerald-500 text-white py-3 rounded-xl mt-3 font-bold">Enter →</button>
+<p class="text-xs text-slate-400 mt-3">QUICK SWITCH</p>
+<button onclick="quickLogin('student@campus.edu')" class="w-full bg-[#0b1220] border p-3 mt-1 text-left text-sm rounded-xl">🎓 student@campus.edu</button>
+<button onclick="quickLogin('teacher@campus.edu')" class="w-full bg-[#0b1220] border p-3 mt-1 text-left text-sm rounded-xl">👩‍🏫 teacher@campus.edu — Teacher</button>
+</div></div>
+
+<!-- MAIN -->
+<div id="mainApp" class="hidden min-h-screen">
+<div class="sidebar w-[210px] p-4 flex-col shrink-0 hidden md:flex">
+<div class="flex gap-2 items-center"><div class="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center">📚</div><div><h1 class="font-extrabold">DocEase</h1><p class="text-[10px] text-emerald-400">Read Digital, Save Trees.</p></div></div>
+<button onclick="toggleTheme()" class="mt-4 text-xs bg-emerald-500/20 px-3 py-2 rounded-full">🌙 / ☀️ White / Dark</button>
+<div class="mt-4 space-y-1 text-sm">
+<button onclick="showTab('home')" id="b-home" class="sideBtn active w-full text-left px-3 py-2.5 rounded-xl">🏠 Home</button>
+<button onclick="showTab('library')" id="b-library" class="sideBtn w-full text-left px-3 py-2.5 rounded-xl">📚 Library</button>
+<button onclick="showTab('teacher')" id="b-teacher" class="sideBtn w-full text-left px-3 py-2.5 rounded-xl bg-blue-600 text-white font-bold">👩‍🏫 Teacher ✨</button>
+<button onclick="showTab('reader')" id="b-reader" class="sideBtn w-full text-left px-3 py-2.5 rounded-xl">📄 Reader</button>
+<button onclick="showTab('eco')" id="b-eco" class="sideBtn w-full text-left px-3 py-2.5 rounded-xl">🌿 Eco</button>
+<button onclick="showTab('settings')" id="b-settings" class="sideBtn w-full text-left px-3 py-2.5 rounded-xl">⚙️ Settings</button>
+</div>
+<div class="mt-auto card p-3 rounded-2xl"><p class="text-xs font-bold truncate" id="sideUser">Guest</p><button onclick="logout()" class="text-xs text-red-400">← Sign Out</button></div>
+</div>
+
+<div class="flex-1 p-4 md:p-6 max-w-5xl mx-auto w-full">
+<div class="md:hidden flex gap-2 overflow-x-auto pb-3">
+<button onclick="showTab('home')" class="bg-emerald-500 px-3 py-1.5 rounded-full text-xs">🏠 Home</button>
+<button onclick="showTab('library')" class="card px-3 py-1.5 rounded-full text-xs">📚 Library</button>
+<button onclick="showTab('teacher')" class="bg-blue-600 px-3 py-1.5 rounded-full text-xs font-bold">👩‍🏫 Teacher</button>
+<button onclick="showTab('reader')" class="card px-3 py-1.5 rounded-full text-xs">📄 Reader</button>
+<button onclick="showTab('eco')" class="card px-3 py-1.5 rounded-full text-xs">🌿 Eco</button>
+<button onclick="toggleTheme()" class="card px-3 py-1.5 rounded-full text-xs">🌙 / ☀️</button>
+</div>
+
+<!-- HOME -->
+<div id="tab-home">
+<p class="text-[11px] tracking-widest text-slate-400">WELCOME BACK</p><h2 class="text-2xl font-extrabold" id="welcomeName">26suubedas032</h2>
+<div class="greenBox rounded-2xl p-4 mt-4 flex justify-between text-white"><div><p class="text-sm font-bold">🌿 Unique sheets saved (est.)</p><p class="text-xs opacity-80"><span id="ecoMini">11</span> unique pages • <span id="ecoMini2">0.0014</span> trees saved</p></div><button onclick="showTab('eco')" class="bg-black/20 px-3 py-1.5 rounded-full text-xs h-fit font-bold">See Details →</button></div>
+<div class="grid grid-cols-2 gap-3 mt-4"><button onclick="document.getElementById('fileUp').click()" class="card p-4 rounded-2xl text-left"><p class="font-bold text-sm">📤 Upload File</p><p class="text-xs text-slate-400">PDF, PPTX, DOCX...</p></button><input type="file" id="fileUp" class="hidden" onchange="uploadLocal(event)"><button onclick="showTab('library')" class="card p-4 rounded-2xl text-left"><p class="font-bold text-sm">📚 Open Library</p><p class="text-xs text-slate-400" id="libCount">6 documents</p></button></div>
+<h3 class="font-bold mt-5">🔴 Live from Teacher</h3><div id="homeLive" class="space-y-2 mt-2"></div>
+<h3 class="font-bold mt-5">🕐 Recently Opened</h3><div id="recentList" class="space-y-2 mt-2"></div>
+</div>
+
+<!-- LIBRARY WITH SEPARATE SPACES + DELETE -->
+<div id="tab-library" class="hidden"><h2 class="text-2xl font-extrabold">Library</h2><p class="text-xs text-slate-400">All your docs — separated by type</p>
+<input id="searchLib" oninput="render()" placeholder="🔍 Search by file name..." class="w-full card rounded-xl p-3 mt-3">
+<div class="flex gap-2 mt-3 overflow-x-auto pb-1 text-xs font-bold">
+<button onclick="setCat('all')" id="cat-all" class="px-4 py-2 rounded-full bg-emerald-500 text-white whitespace-nowrap">📚 All</button>
+<button onclick="setCat('Notes')" id="cat-Notes" class="px-4 py-2 rounded-full card whitespace-nowrap">📝 Notes</button>
+<button onclick="setCat('PDF')" id="cat-PDF" class="px-4 py-2 rounded-full card whitespace-nowrap">📄 PDF</button>
+<button onclick="setCat('PPTX')" id="cat-PPTX" class="px-4 py-2 rounded-full card whitespace-nowrap">📊 PPTX</button>
+<button onclick="setCat('Exam')" id="cat-Exam" class="px-4 py-2 rounded-full card whitespace-nowrap">🎯 Exam</button>
+<button onclick="setCat('Teacher')" id="cat-Teacher" class="px-4 py-2 rounded-full card whitespace-nowrap">👩‍🏫 From Teacher</button>
+</div>
+<div class="flex gap-3 mt-3 text-[11px] text-slate-400 flex-wrap"><span>📝 Notes: <b id="cNotes">0</b></span><span>📄 PDF: <b id="cPDF">0</b></span><span>📊 PPTX: <b id="cPPTX">0</b></span><span>🎯 Exam: <b id="cExam">0</b></span><span>👩‍🏫 Teacher: <b id="cTeacher">0</b></span></div>
+<div id="libraryList" class="grid md:grid-cols-2 gap-3 mt-3"></div></div>
+
+<!-- TEACHER -->
+<div id="tab-teacher" class="hidden"><h2 class="text-2xl font-extrabold">👩‍🏫 Teacher — Upload PDF</h2><p class="text-xs text-slate-400">Teacher uploads → Student sees in Home + Library instantly.</p>
+<div class="grid md:grid-cols-2 gap-4 mt-4">
+<div class="card p-5 rounded-3xl"><p class="font-bold">Add New PDF for Students</p>
+<input id="tTitle" placeholder="Title - e.g. Chapter 1 Notes" class="w-full bg-[#0b1220] border rounded-xl p-3 mt-3">
+<input id="tLink" placeholder="Paste PDF / Google Drive Link" class="w-full bg-[#0b1220] border rounded-xl p-3 mt-2">
+<select id="tCat" class="w-full bg-[#0b1220] border rounded-xl p-3 mt-2"><option value="PDF">📄 PDF</option><option value="Notes">📝 Notes</option><option value="PPTX">📊 PPTX</option><option value="Exam">🎯 Exam</option></select>
+<input id="tDate" type="date" class="w-full bg-[#0b1220] border rounded-xl p-3 mt-2">
+<textarea id="tDesc" placeholder="Description..." class="w-full bg-[#0b1220] border rounded-xl p-3 mt-2"></textarea>
+<button onclick="addItem()" class="w-full bg-blue-600 text-white py-3 rounded-xl mt-3 font-bold">Add for Students →</button><p id="tMsg" class="text-emerald-400 text-center text-sm mt-2"></p>
+<p class="text-[11px] text-slate-400 mt-1">Tip: Drive → Share → Copy Link → Paste here. Choose category so it goes to correct space.</p></div>
+<div class="card p-5 rounded-3xl"><p class="font-bold">🎓 What Students See — Live</p><div id="studentList" class="mt-3 text-sm">Loading...</div></div>
+</div></div>
+
+<!-- READER -->
+<div id="tab-reader" class="hidden">
+<div class="flex items-center gap-2 flex-wrap"><button onclick="showTab('library')">← Back</button><h2 class="font-bold" id="readerTitle">No document open</h2><span class="text-xs bg-emerald-500 px-2 py-0.5 rounded-full text-white" id="readerMeta">Select a doc from Library</span><button onclick="toggleBookmark()" id="bmBtn" class="ml-auto card px-3 py-1.5 rounded-full text-xs">🔖 Bookmark</button><button onclick="deleteCurrentDoc()" class="bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-bold">🗑️ Delete This Doc</button></div>
+<div id="readerToolbar" class="card rounded-2xl p-3 mt-3 flex flex-wrap gap-2 items-center text-xs">
+<span>☀️ Brightness</span><input type="range" min="50" max="120" value="100" oninput="setBrightness(this.value)" class="w-20">
+<span>Aa Font</span><input type="range" min="14" max="26" value="17" oninput="setFont(this.value)" class="w-16">
+<button onclick="toggleBionic()" id="bionicBtn" class="bg-slate-700 px-3 py-1.5 rounded-full text-white">👁️ Bionic: OFF</button>
+<button onclick="toggleEyeCare()" id="eyeBtn" class="bg-amber-500/20 px-3 py-1.5 rounded-full">👀 Eye-Care: OFF</button>
+<button onclick="toggleReadMode()" id="readBtn" class="bg-emerald-500 px-3 py-1.5 rounded-full text-white font-bold">📖 Read Mode</button>
+<input id="searchBox" placeholder="🔍 Search in doc..." class="flex-1 min-w-[130px] bg-[#0b1220] border rounded-full px-3 py-1.5" oninput="searchInDoc(this.value)">
+<button onclick="highlightSel()" class="bg-yellow-400 text-black px-3 py-1.5 rounded-full font-bold">🖍️ Highlight Selected Text</button>
+<button onclick="toggleAI()" class="bg-violet-600 text-white px-3 py-1.5 rounded-full font-bold">🤖 AI Study Panel</button>
+</div>
+<div class="grid md:grid-cols-[1fr_280px] gap-3 mt-3">
+<div id="docPaper" class="rounded-2xl p-5 min-h-[400px] bg-[#fdf6e3] text-slate-800 leading-8 text-[17px]" style="filter:brightness(1)">
+<div id="readerContent">👈 Open any document from Library or Teacher to read here.<br><br>Try: Click <b>DocEase_PPT.pptx</b> in Library → You will see full slides, search, highlight, Bionic, AI.</div>
+<div class="flex gap-2 mt-4"><button onclick="prevPage()" class="bg-slate-800 text-white px-4 py-2 rounded-full text-xs">← Prev Page</button><span class="text-xs py-2" id="pageInfo">Page 1 of 3</span><button onclick="nextPage()" class="bg-emerald-600 text-white px-4 py-2 rounded-full text-xs">Next Page →</button></div>
+</div>
+<div id="aiPanel" class="card rounded-2xl p-4 h-fit">
+<h3 class="font-bold">🤖 AI Study Panel</h3><p class="text-xs text-slate-400 mt-1">Ask about this page. Add Gemini Key in Settings for real AI.</p>
+<input id="geminiKey" placeholder="Gemini API Key (optional)" class="w-full bg-[#0b1220] border rounded-xl p-2 mt-2 text-xs">
+<textarea id="aiQ" placeholder="Ask: Summarize this page in 3 points?" class="w-full bg-[#0b1220] border rounded-xl p-2 mt-2 text-xs"></textarea>
+<button onclick="askAI()" class="w-full bg-violet-600 text-white py-2 rounded-xl mt-2 text-xs font-bold">Ask AI →</button>
+<div id="aiAns" class="text-xs mt-2 bg-black/20 p-2 rounded-xl">AI answer will appear here...</div>
+<hr class="my-3 opacity-20">
+<h3 class="font-bold">🖍️ Highlights & Notes</h3>
+<input id="noteInput" placeholder="Write a note for this page..." class="w-full bg-[#0b1220] border rounded-xl p-2 mt-2 text-xs">
+<button onclick="saveNote()" class="w-full bg-emerald-500 text-white py-2 rounded-xl mt-2 text-xs font-bold">Save Note</button>
+<div id="notesList" class="text-xs mt-2 space-y-1"></div>
+<h3 class="font-bold mt-3">🔖 Bookmarks</h3><div id="bmList" class="text-xs mt-1">No bookmarks yet.</div>
+</div>
+</div>
+</div>
+
+<!-- ECO -->
+<div id="tab-eco" class="hidden"><h2 class="text-2xl font-extrabold">🌿 Eco Dashboard</h2><p class="text-xs text-slate-400">All figures are estimates from unique pages read.</p>
+<div class="grid grid-cols-3 gap-3 mt-4"><div class="card p-4 rounded-2xl"><p class="text-2xl font-extrabold" id="ecoWeekly">20</p><p class="text-[11px] text-slate-400">WEEKLY ESTIMATE<br>sheets saved</p></div><div class="card p-4 rounded-2xl"><p class="text-2xl font-extrabold" id="ecoTotal">11</p><p class="text-[11px] text-slate-400">SEMESTER TOTAL<br>unique pages read</p></div><div class="card p-4 rounded-2xl"><p class="text-2xl font-extrabold text-emerald-400" id="ecoTrees">0.0014</p><p class="text-[11px] text-slate-400">TREES SAVED (EST.)<br>~8000 sheets = 1 tree</p></div></div>
+<div class="card p-4 rounded-2xl mt-3"><p class="font-bold text-sm">Semester Goal Progress • <span id="ecoGoalText">11 / 500 sheets (2%)</span></p><div class="bg-slate-700 h-2 rounded-full mt-2 overflow-hidden"><div id="ecoBar" class="bg-emerald-500 h-2" style="width:2%"></div></div></div>
+<div class="card p-4 rounded-2xl mt-3"><p class="font-bold text-sm">Unique Pages Tracked per Document</p><div id="ecoPerDoc" class="text-xs mt-2 space-y-2"></div></div></div>
+
+<!-- SETTINGS -->
+<div id="tab-settings" class="hidden"><h2 class="text-2xl font-extrabold">Settings</h2>
+<div class="card p-5 rounded-3xl mt-4 space-y-4 text-sm">
+<div class="flex justify-between items-center"><span>🌙 Dark Mode<br><span class="text-xs text-slate-400">Switch White / Dark</span></span><button id="darkToggle" onclick="toggleTheme()" class="bg-emerald-500 text-white px-4 py-1.5 rounded-full text-xs font-bold">ON — Switch to White</button></div>
+<div class="flex justify-between"><span>👁️ Default Bionic Reading</span><button onclick="toggleBionic()" class="text-emerald-400 text-xs">Toggle in Reader →</button></div>
+<div class="flex justify-between"><span>👀 Default Eye-Care Mode</span><button onclick="toggleEyeCare()" class="text-emerald-400 text-xs">Toggle in Reader →</button></div>
+<div><p>🤖 Gemini API Key (Optional) — Saved in this browser only</p><input id="geminiKey2" placeholder="Paste key..." class="w-full bg-[#0b1220] border rounded-xl p-2 mt-1"><button onclick="saveKey()" class="bg-emerald-500 text-white px-3 py-1.5 rounded-full text-xs mt-2">Save Key</button></div>
+<p class="text-xs">Signed in as <b id="setEmail">Guest</b></p><button onclick="logout()" class="text-red-400 text-sm">Sign Out</button></div></div>
+
+</div></div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBCfUKDsWf6cnBXuDJjsGzh6xBWm0E52Gg",authDomain:"docease-4434c.firebaseapp.com",databaseURL:"https://docease-4434c-default-rtdb.firebaseio.com",projectId:"docease-4434c",storageBucket:"docease-4434c.firebasestorage.app",messagingSenderId:"153195834180",appId:"1:153195834180:web:aa854b15e9b17c4b7f8511"};
+firebase.initializeApp(firebaseConfig); const db=firebase.database();
+let docsData={
+"DocEase_PPT.pptx":["<b>Slide 1 — Title</b><br>DocEase<br>Smart Digital Document Management Application<br>Presented by: DocEase Project Team","<b>Slide 2 — Team</b><br>1. Apoorva K S - 26SUUBEDAS032<br>2. Apoorva N - 26SUUBEDAS033<br>3. Anshuma - 26SUUBEDAS034<br>4. Sukham Alameen - 26SUUBEDAS035","<b>Slide 3 — Introduction</b><br>DocEase is a PDF and e-material reader app.<br>It provides a single platform to store and manage documents.<br>Built for students, teachers and professionals.<br>Goal: paperless and organized document management, eco-friendly.","<b>Slide 4 — Problem</b><br>Students carry many printed notes. Papers get lost. No search. No highlights. Teachers cannot share quickly.","<b>Slide 5 — Solution</b><br>DocEase: Library + Reader + Eco + Teacher Sync.<br>Teacher uploads once, all students get it live. Search, Highlight, Bionic, AI, Eye-Care."],
+"DocScanner Sep 30, 2026.pdf":["<b>Page 1 — Scanned Notes</b><br>This is a scanned PDF.<br>Read, highlight, bookmark and search it.<br>Use Search box above to find any word."],
+"Physics Unit 1 Notes.txt":["<b>Physics Unit 1 — Mechanics</b><br>Force = mass x acceleration.<br>Work = Force x Distance.<br>Energy cannot be created or destroyed, only transformed.<br>Try Bionic button — it bolds word beginnings to read faster."],
+"Lab Manual - Electronics.txt":["<b>Lab Manual — Electronics</b><br>Experiment 1: Verify Ohm's Law.<br>Apparatus: Voltmeter, Ammeter, Resistor, Battery.<br>Procedure: Connect circuit, vary voltage, note current, plot graph."],
+"Maths Formula Sheet - Exam.pdf":["<b>Exam — Maths Formula Sheet</b><br>(a+b)² = a² + 2ab + b²<br>sin²θ + cos²θ = 1<br>Area of circle = πr²<br>Quadratic: x = [-b ± √(b²-4ac)] / 2a"],
+"Previous Year Paper - Exam.pdf":["<b>Exam — Previous Year Paper 2025</b><br>Q1. Define DocEase and its features. (5 marks)<br>Q2. Explain Bionic Reading and Eye-Care Mode. (5 marks)<br>Q3. How does Teacher Sync work in DocEase? (10 marks)"]
+};
+let curCat='all';
+function setCat(c){curCat=c; ['all','Notes','PDF','PPTX','Exam','Teacher'].forEach(x=>{let b=document.getElementById('cat-'+x); if(b) b.classList.remove('bg-emerald-500','text-white');}); let btn=document.getElementById('cat-'+c); if(btn) btn.classList.add('bg-emerald-500','text-white'); render();}
+let myDocs=[
+{title:"DocEase_PPT.pptx",meta:"Presentations • 5 slides",tag:"PPTX",cat:"PPTX"},
+{title:"DocScanner Sep 30, 2026.pdf",meta:"PDF • Page 1 of 1",tag:"PDF",cat:"PDF"},
+{title:"Physics Unit 1 Notes.txt",meta:"Lecture • 1 page",tag:"TXT",cat:"Notes"},
+{title:"Lab Manual - Electronics.txt",meta:"Lab Manual • 1 page",tag:"TXT",cat:"Notes"},
+{title:"Maths Formula Sheet - Exam.pdf",meta:"Exam • All formulas",tag:"PDF",cat:"Exam"},
+{title:"Previous Year Paper - Exam.pdf",meta:"Exam • 2025 Paper",tag:"PDF",cat:"Exam"},
+];
+let live=[]; let curDoc=null; let curPage=0; let bionicOn=false; let eyeOn=false; let bookmarks=JSON.parse(localStorage.getItem('docease_bm')||'[]'); let notes=JSON.parse(localStorage.getItem('docease_notes')||'[]'); let readCount=11;
+function toggleTheme(){const l=document.body.classList.toggle('light'); localStorage.setItem('docease_theme',l?'light':'dark'); const b=document.getElementById('darkToggle'); if(b) b.innerText=l?'OFF — Switch to Dark':'ON — Switch to White';}
+if(localStorage.getItem('docease_theme')==='light') document.body.classList.add('light');
+function quickLogin(e){document.getElementById('emailInput').value=e; login();}
+function login(){const e=document.getElementById('emailInput').value; if(!e){alert('Enter email');return;} localStorage.setItem('docease_user',e); document.getElementById('loginBox').style.display='none'; document.getElementById('mainApp').classList.remove('hidden'); document.getElementById('mainApp').classList.add('flex'); document.getElementById('welcomeName').innerText=e.split('@')[0]; document.getElementById('sideUser').innerText=e; document.getElementById('setEmail').innerText=e; showTab(e.includes('teacher')?'teacher':'home');}
+function logout(){localStorage.removeItem('docease_user'); location.reload();}
+function showTab(t){['home','library','teacher','reader','eco','settings'].forEach(x=>document.getElementById('tab-'+x).classList.add('hidden')); document.getElementById('tab-'+t).classList.remove('hidden'); document.querySelectorAll('.sideBtn').forEach(b=>b.classList.remove('active')); const btn=document.getElementById('b-'+t); if(btn) btn.classList.add('active'); render();}
+function render(){
+let q=(document.getElementById('searchLib')?.value||'').toLowerCase();
+document.getElementById('recentList').innerHTML=myDocs.map(d=>`<div class="card p-3 rounded-2xl flex justify-between items-center"><span class="text-sm cursor-pointer" onclick="openDoc('${d.title.replace(/'/g,'')}')">📄 ${d.title}<br><span class="text-[11px] text-slate-400">${d.meta}</span></span><span class="flex gap-1"><span class="cursor-pointer" onclick="openDoc('${d.title.replace(/'/g,'')}')">›</span><button onclick="event.stopPropagation();deleteMyDoc('${d.title.replace(/'/g,'')}')" class="text-red-400 text-xs font-bold ml-2">🗑️</button></span></div>`).join('');
+let liveHtml=live.map(it=>`<div class="card p-4 rounded-2xl !border-blue-500"><p class="font-bold text-sm">📄 ${it.title} <span class="text-[10px] bg-blue-600 px-2 py-0.5 rounded-full text-white">FROM TEACHER • ${it.cat||'PDF'}</span></p><p class="text-xs text-slate-400">${it.desc||''} ${it.date?'• '+it.date:''}</p><a href="${it.link}" target="_blank" class="block bg-emerald-500 text-center py-2 rounded-xl mt-2 text-sm font-bold text-white">Open PDF →</a><div class="flex gap-2 mt-2"><button onclick="openTeacherDoc('${it.title.replace(/'/g,'')}','${it.link}')" class="flex-1 text-xs underline">Open in Reader</button><button onclick="del('${it.id}')" class="flex-1 bg-red-500 text-white py-1 rounded-full text-xs font-bold">🗑️ Delete</button></div></div>`).join('');
+document.getElementById('homeLive').innerHTML=liveHtml||'<p class="card p-4 rounded-2xl text-sm text-slate-400">No teacher PDFs yet.</p>';
+document.getElementById('cNotes').innerText=myDocs.filter(d=>d.cat==='Notes').length;
+document.getElementById('cPDF').innerText=myDocs.filter(d=>d.cat==='PDF').length;
+document.getElementById('cPPTX').innerText=myDocs.filter(d=>d.cat==='PPTX').length;
+document.getElementById('cExam').innerText=myDocs.filter(d=>d.cat==='Exam').length;
+document.getElementById('cTeacher').innerText=live.length;
+let filtered=myDocs.filter(d=>(curCat==='all'||d.cat===curCat) && d.title.toLowerCase().includes(q));
+let filteredLive=live.filter(it=>(curCat==='all'||curCat==='Teacher'||it.cat===curCat) && it.title.toLowerCase().includes(q));
+document.getElementById('libraryList').innerHTML=(filtered.length||filteredLive.length?'':'<p class="card p-4 rounded-2xl text-sm text-slate-400">No docs in this space yet.</p>')+filtered.map(d=>`<div class="card p-4 rounded-2xl"><p class="font-bold text-sm">📄 ${d.title}</p><p class="text-xs text-slate-400">${d.meta}</p><span class="text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full">${d.cat}</span><br><div class="flex gap-2 mt-2"><button onclick="openDoc('${d.title.replace(/'/g,'')}')" class="bg-emerald-500 text-white px-3 py-1 rounded-full text-xs">Open in Reader →</button><button onclick="event.stopPropagation();deleteMyDoc('${d.title.replace(/'/g,'')}')" class="bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold">🗑️ Delete</button></div></div>`).join('')+filteredLive.map(it=>`<div class="card p-4 rounded-2xl !border-blue-500"><p class="font-bold text-sm">📄 ${it.title} <span class="text-[10px] bg-blue-600 px-2 py-0.5 rounded-full text-white">FROM TEACHER • ${it.cat||'PDF'}</span></p><p class="text-xs text-slate-400">${it.desc||''}</p><a href="${it.link}" target="_blank" class="text-blue-400 underline text-xs">Open PDF →</a><br><div class="flex gap-2 mt-2"><button onclick="openTeacherDoc('${it.title.replace(/'/g,'')}','${it.link}')" class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs">Open in Reader</button><button onclick="event.stopPropagation();del('${it.id}')" class="bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold">🗑️ Delete</button></div></div>`).join('');
+document.getElementById('studentList').innerHTML=live.map(it=>`<div class="border p-3 rounded-xl mb-2"><p class="font-bold text-sm">${it.title} • ${it.cat||'PDF'}</p><a href="${it.link}" target="_blank" class="text-blue-400 underline text-xs">Open PDF →</a><br><button onclick="del('${it.id}')" class="bg-red-500 text-white px-3 py-1 rounded-full text-xs mt-1 font-bold">🗑️ Delete for All Students</button></div>`).join('')||'No PDFs yet.';
+document.getElementById('libCount').innerText=(myDocs.length+live.length)+' documents';
+document.getElementById('ecoPerDoc').innerHTML=myDocs.map(d=>`<div><div class="flex justify-between"><span>📄 ${d.title}</span><span>${docsData[d.title]?.length||1} pages</span></div><div class="bg-slate-700 h-1.5 rounded-full mt-1"><div class="bg-emerald-500 h-1.5 rounded-full" style="width:${Math.min(100,(docsData[d.title]?.length||1)*20)}%"></div></div></div>`).join('');
+document.getElementById('bmList').innerHTML=bookmarks.length?bookmarks.map(b=>`<div class="cursor-pointer underline" onclick="openDoc('${b.doc}')">🔖 ${b.doc} — Page ${b.page+1}</div>`).join(''):'No bookmarks yet.';
+document.getElementById('notesList').innerHTML=notes.filter(n=>n.doc===curDoc).map(n=>`<div class="bg-black/20 p-2 rounded-lg">📝 ${n.text}</div>`).join('')||'No notes for this doc yet.';
+}
+function getPages(){if(!curDoc) return ["Open any doc from Library."]; if(docsData[curDoc]) return docsData[curDoc]; return [`<b>${curDoc}</b><br><br>Teacher PDF opened.<br>This is a shared PDF link from Teacher.`];}
+function showPage(){let pages=getPages(); document.getElementById('pageInfo').innerText=`Page ${curPage+1} of ${pages.length}`; let html=pages[curPage]; if(bionicOn){html=html.split(' ').map(w=>{let clean=w.replace(/<[^>]*>/g,''); if(clean.length>3) return w.replace(clean,'<b>'+clean.slice(0,Math.ceil(clean.length/2))+'</b>'+clean.slice(Math.ceil(clean.length/2))); return w;}).join(' '); document.getElementById('readerContent').classList.add('bionic');} else document.getElementById('readerContent').classList.remove('bionic'); document.getElementById('readerContent').innerHTML=html; render();}
+function openDoc(t){curDoc=t; curPage=0; document.getElementById('readerTitle').innerText=t; document.getElementById('readerMeta').innerText='Page 1 of '+(docsData[t]?.length||1); readCount++; updateEco(); showTab('reader'); showPage();}
+function openTeacherDoc(t,link){curDoc=t; docsData[t]=[`<b>${t}</b><br><br>Teacher shared PDF.<br><a href="${link}" target="_blank" style="color:blue;text-decoration:underline">Click here to open original PDF →</a><br><br>This PDF is live-synced from Teacher to all Students.`]; curPage=0; document.getElementById('readerTitle').innerText=t; showTab('reader'); showPage();}
+function nextPage(){let p=getPages(); if(curPage<p.length-1){curPage++; showPage();}}
+function prevPage(){if(curPage>0){curPage--; showPage();}}
+function setBrightness(v){document.getElementById('docPaper').style.filter=`brightness(${v/100})`;}
+function setFont(v){document.getElementById('readerContent').style.fontSize=v+'px';}
+function toggleBionic(){bionicOn=!bionicOn; document.getElementById('bionicBtn').innerText=bionicOn?'👁️ Bionic: ON':'👁️ Bionic: OFF'; document.getElementById('bionicBtn').style.background=bionicOn?'#10b981':'#334155'; showPage();}
+function toggleEyeCare(){eyeOn=!eyeOn; document.getElementById('eyeBtn').innerText=eyeOn?'👀 Eye-Care: ON':'👀 Eye-Care: OFF'; document.getElementById('docPaper').style.background=eyeOn?'#fef3c7':'#fdf6e3';}
+function toggleReadMode(){document.body.classList.toggle('read-mode'); document.getElementById('readBtn').innerText=document.body.classList.contains('read-mode')?'❌ Exit Read Mode':'📖 Read Mode';}
+function searchInDoc(q){showPage(); if(!q) return; let el=document.getElementById('readerContent'); let html=el.innerHTML; let re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); el.innerHTML=html.replace(re,'<mark>$1</mark>');}
+function highlightSel(){const sel=window.getSelection(); if(!sel||!sel.toString()){alert('First select some text in the doc, then click Highlight');return;} let range=sel.getRangeAt(0); let span=document.createElement('span'); span.className='hl'; try{range.surroundContents(span);}catch(e){alert('Select text inside one paragraph only');}}
+function toggleAI(){document.getElementById('aiPanel').scrollIntoView({behavior:'smooth'});}
+async function askAI(){let q=document.getElementById('aiQ').value||'Summarize this page in 3 points'; let key=document.getElementById('geminiKey').value||localStorage.getItem('gemini_key')||''; document.getElementById('aiAns').innerText='Thinking...'; if(!key){document.getElementById('aiAns').innerHTML=`<b>Summary of ${curDoc||'this doc'} — Page ${curPage+1}:</b><br>• Main idea: ${getPages()[curPage].replace(/<[^>]*>/g,'').slice(0,120)}...<br>• Key point: This page is part of DocEase — Read Digital, Save Trees.<br>• Tip: Highlight important lines, add a note, bookmark this page.<br><br><i>Add Gemini Key in Settings for real AI.</i>`; return;} try{let res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:`Doc: ${getPages()[curPage].replace(/<[^>]*>/g,'')} Question: ${q}`}]}]})}); let j=await res.json(); document.getElementById('aiAns').innerText=j.candidates?.[0]?.content?.parts?.[0]?.text||'No answer. Check key.';}catch(e){document.getElementById('aiAns').innerText='Error: Check Key / Internet.';}}
+function saveNote(){let t=document.getElementById('noteInput').value; if(!t||!curDoc){alert('Write a note and open a doc first');return;} notes.push({doc:curDoc,text:t}); localStorage.setItem('docease_notes',JSON.stringify(notes)); document.getElementById('noteInput').value=''; render();}
+function toggleBookmark(){if(!curDoc){alert('Open a doc first');return;} bookmarks.push({doc:curDoc,page:curPage}); localStorage.setItem('docease_bm',JSON.stringify(bookmarks)); document.getElementById('bmBtn').innerText='✅ Bookmarked!'; setTimeout(()=>document.getElementById('bmBtn').innerText='🔖 Bookmark',1500); render();}
+function updateEco(){document.getElementById('ecoTotal').innerText=readCount; document.getElementById('ecoMini').innerText=readCount; document.getElementById('ecoTrees').innerText=(readCount/8000).toFixed(4); document.getElementById('ecoMini2').innerText=(readCount/8000).toFixed(4); document.getElementById('ecoGoalText').innerText=`${readCount} / 500 sheets (${Math.round(readCount/500*100)}%)`; document.getElementById('ecoBar').style.width=Math.min(100,readCount/500*100)+'%';}
+function saveKey(){let k=document.getElementById('geminiKey2').value; localStorage.setItem('gemini_key',k); alert('Key saved!');}
+function uploadLocal(e){const f=e.target.files[0]; if(!f) return; let cat=f.name.toLowerCase().endsWith('.pptx')?'PPTX':f.name.toLowerCase().endsWith('.pdf')?'PDF':'Notes'; docsData[f.name]=[`<b>${f.name}</b><br><br>Your uploaded file is saved in this browser.<br>It will open in Reader like other docs.`]; myDocs.unshift({title:f.name,meta:"Uploaded • Just now",tag:"PDF",cat:cat}); render(); openDoc(f.name);}
+// DELETE FUNCTIONS
+function deleteMyDoc(title){if(!confirm('Delete "'+title+'" ?')) return; myDocs=myDocs.filter(d=>d.title!==title); delete docsData[title]; bookmarks=bookmarks.filter(b=>b.doc!==title); notes=notes.filter(n=>n.doc!==title); localStorage.setItem('docease_bm',JSON.stringify(bookmarks)); localStorage.setItem('docease_notes',JSON.stringify(notes)); if(curDoc===title){curDoc=null; document.getElementById('readerTitle').innerText='No document open'; document.getElementById('readerContent').innerHTML='Open any document from Library.';} render();}
+function deleteCurrentDoc(){if(!curDoc){alert('Open a doc first');return;} let isTeacher=live.some(it=>it.title===curDoc); if(isTeacher){let item=live.find(it=>it.title===curDoc); if(item) del(item.id); else deleteMyDoc(curDoc);} else deleteMyDoc(curDoc); showTab('library');}
+function del(id){if(confirm('Delete this Teacher PDF for ALL students?')) db.ref('docease_pdfs/'+id).remove();}
+function addItem(){const title=document.getElementById('tTitle').value; const link=document.getElementById('tLink').value; const date=document.getElementById('tDate').value; const desc=document.getElementById('tDesc').value; const cat=document.getElementById('tCat').value; if(!title||!link){alert('Enter Title + PDF Link');return;} db.ref('docease_pdfs').push({title,link,date,desc,cat,time:Date.now()}); document.getElementById('tMsg').innerText='✅ Added! Students see it now in '+cat+'.'; document.getElementById('tTitle').value=''; document.getElementById('tLink').value='';}
+db.ref('docease_pdfs').on('value',snap=>{const d=snap.val()||{}; live=Object.entries(d).map(([id,v])=>({id,...v})).reverse(); render();});
+const saved=localStorage.getItem('docease_user'); if(saved){document.getElementById('emailInput').value=saved; document.getElementById('loginBox').style.display='none'; document.getElementById('mainApp').classList.remove('hidden'); document.getElementById('mainApp').classList.add('flex'); document.getElementById('welcomeName').innerText=saved.split('@')[0]; document.getElementById('sideUser').innerText=saved; document.getElementById('setEmail').innerText=saved; showTab('home');}
+updateEco(); render();
+</script></body></html>
